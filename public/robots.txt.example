@@ -1,0 +1,9 @@
+User-agent: Googlebot
+Disallow: /nogooglebot/
+
+User-agent: *
+Allow: /
+Disallow: /nocrawler/
+Disallow: /useless_file.html
+
+Sitemap: http://www.example.com/sitemap.xml

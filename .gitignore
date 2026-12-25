@@ -1,0 +1,12 @@
+.cache/
+.idea/
+.vscode/
+build/
+dist/
+node_modules/
+.env
+_env.php
+setup.sh
+TODO.md
+
+
