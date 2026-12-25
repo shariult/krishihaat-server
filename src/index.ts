@@ -8,7 +8,7 @@ import cors from "cors";
 // custom imports //
 
 import "./models/index.js";
-import { ExpressError } from "./utils/errorHandler.js";
+import ExpressError from "./utils/ExpressError.js";
 import indexRoutes from "./routes/indexRouter.js";
 
 const PORT = process.env.PORT || 5000;

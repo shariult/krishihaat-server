@@ -1,60 +1,41 @@
-import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+import { InferSchemaType, Schema, model } from "mongoose";
+import { DISTRICTS, ROLES } from "../utils/enums.js";
 
-const Schema = mongoose.Schema;
-
+/*
+ * BetterAuth owns this collection.
+ */
 const userSchema = new Schema(
   {
-    fullName: {
-      type: String,
-      required: [true, "Full name is required"],
-    },
-    username: {
-      type: String,
-      required: [true, "Username is required"],
-      unique: true,
-    },
+    name: { type: String, required: true, trim: true },
     email: {
       type: String,
-      required: [true, "Email is required"],
-      unique: true,
+      required: true,
+      trim: true,
+      lowercase: true,
+      index: true,
     },
-    password: {
-      type: String,
-      required: [true, "Password is required"],
-      minLength: 6,
-    },
-    profileImage: String,
-    about: String,
+    emailVerified: { type: Boolean, default: false },
+    image: { type: String, trim: true },
+    role: { type: String, enum: ROLES, default: "user", index: true },
+    phone: { type: String, trim: true },
+    district: { type: String, enum: DISTRICTS },
+    address: { type: String, trim: true },
+    farmName: { type: String, trim: true },
+    isVerified: { type: Boolean, default: false },
+    createdAt: { type: Date },
+    updatedAt: { type: Date },
   },
   {
-    timestamps: true,
-    toJSON: {
-      virtuals: true,
-      // never send the password
-      transform: function (doc, ret: any) {
-        delete ret.password;
-        return ret;
-      },
-    },
-    // methods are written here so TypeScript knows about them
-    methods: {
-      comparePassword: async function (candidatePassword: string): Promise<boolean> {
-        const user = this as any;
-        return await bcrypt.compare(candidatePassword, user.password);
-      },
-    },
+    collection: "user",
+    timestamps: false,
+    versionKey: false,
+    autoIndex: false, // do not create indexes on BetterAuth's collection
   },
 );
 
-userSchema.pre("save", async function () {
-  if (!this.isModified("password")) {
-    return;
-  }
-  let hashedPassword = await bcrypt.hash(this.password, 10);
-  this.password = hashedPassword;
-});
+type TUser = InferSchemaType<typeof userSchema>;
 
-const User = mongoose.model("User", userSchema);
+const User = model("User", userSchema);
 
+export type { TUser };
 export default User;
