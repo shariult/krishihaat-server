@@ -46,9 +46,7 @@ app.use(function (err: any, req: Request, res: Response, next: NextFunction) {
     stack = err.stack;
   }
 
-  res.status(statusCode);
-
-  res.send({ statusCode, message, stack });
+  res.status(statusCode).send({ statusCode, message, stack });
 });
 
 // Server

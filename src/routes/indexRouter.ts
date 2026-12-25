@@ -1,8 +1,6 @@
 import express from "express";
-
-import indexController from "../controllers/indexController.js";
-
 const router = express.Router({ mergeParams: true });
+import indexController from "../controllers/indexController.js";
 
 router.route("/").get(indexController.getHome);
 
