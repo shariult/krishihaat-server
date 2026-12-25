@@ -1,13 +1,13 @@
 // imports //
 
-import "dotenv/config"; // keep this first
+import "dotenv/config";
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
-import cors from "cors"; // only for API
+import cors from "cors";
 
 // custom imports //
 
-import "./models/index.js"; // connects to the database
+import "./models/index.js";
 import { ExpressError } from "./utils/errorHandler.js";
 import indexRoutes from "./routes/indexRouter.js";
 
@@ -16,8 +16,6 @@ const app = express();
 
 // configuration //
 
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static("public"));
 app.use(express.json());
 app.use(cors({ origin: process.env.CLIENT_URL }));
 
@@ -38,7 +36,6 @@ app.use(function (err: any, req: Request, res: Response, next: NextFunction) {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Something Went Wrong!";
 
-  // MongoDB duplicate value, for example an email that already exists
   if (err.code === 11000) {
     statusCode = 409;
     message = "Already exists";
@@ -50,13 +47,6 @@ app.use(function (err: any, req: Request, res: Response, next: NextFunction) {
   }
 
   res.status(statusCode);
-
-  // Show the error page in the browser, if the web side is set up
-  const hasViews = app.get("view engine");
-  const isApi = req.originalUrl.startsWith("/api");
-  if (hasViews && !isApi && req.accepts(["json", "html"]) === "html") {
-    return res.render("error", { err: { statusCode, message, stack } });
-  }
 
   res.send({ statusCode, message, stack });
 });
