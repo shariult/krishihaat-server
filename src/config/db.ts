@@ -1,16 +1,21 @@
 import mongoose from "mongoose";
 
-declare global {
-  var _mongoosePromise: Promise<typeof mongoose> | undefined;
-}
-
-function connectDB() {
+async function connectDB() {
   if (!process.env.MONGODB_URI) {
-    throw new Error("MONGODB_URI is not set");
+    console.log("MONGODB_URI not set, skipping database.");
+    return;
   }
 
-  globalThis._mongoosePromise ??= mongoose.connect(process.env.MONGODB_URI);
-  return globalThis._mongoosePromise;
+  await mongoose
+    .connect(process.env.MONGODB_URI)
+    .then(function () {
+      console.log("Connection Successful!");
+    })
+    .catch(function (err) {
+      console.log("Connection Failed!", err);
+    });
 }
 
-export default connectDB;
+const connection = connectDB();
+
+export default connection;
