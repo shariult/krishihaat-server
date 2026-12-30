@@ -26,6 +26,17 @@ router
   .route("/:id/status")
   .patch(canChange, AsyncError(batchController.changeStatus));
 
+router
+  .route("/:id/orders")
+  .get(verifyToken, verifyOperator, AsyncError(batchController.listOrders));
+
+/* mounted at /api/operator/stats */
+const operatorStatsRouter = express.Router();
+
+operatorStatsRouter
+  .route("/")
+  .get(verifyToken, verifyOperator, AsyncError(batchController.operatorStats));
+
 /* mounted at /api/operator/batches */
 const operatorBatchRouter = express.Router();
 
@@ -33,5 +44,5 @@ operatorBatchRouter
   .route("/")
   .get(verifyToken, verifyOperator, AsyncError(batchController.listOwn));
 
-export { operatorBatchRouter };
+export { operatorBatchRouter, operatorStatsRouter };
 export default router;

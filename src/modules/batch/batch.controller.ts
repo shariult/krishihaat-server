@@ -46,6 +46,19 @@ async function listOwn(req: Request, res: Response) {
   res.json(batches);
 }
 
+async function operatorStats(req: Request, res: Response) {
+  const stats = await batchService.getOperatorStats(req.user!.id!);
+  res.json(stats);
+}
+
+async function listOrders(req: Request, res: Response) {
+  const result = await batchService.getBatchOrders(
+    String(req.params.id),
+    req.user!.id!,
+  );
+  res.json(result);
+}
+
 async function create(req: Request, res: Response) {
   const data = pickFields(req.body, [...EDITABLE_FIELDS, "cropId"]);
   const batch = await batchService.createBatch(req.user!.id!, data);
@@ -78,4 +91,4 @@ async function changeStatus(req: Request, res: Response) {
   res.json(batch);
 }
 
-export default { list, getOne, listOwn, create, update, remove, changeStatus };
+export default { operatorStats, listOrders, list, getOne, listOwn, create, update, remove, changeStatus };

@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import Batch from "./batch.model.js";
 import Crop from "../crop/crop.model.js";
 import Order from "../order/order.model.js";
@@ -104,6 +105,62 @@ async function listOperatorBatches(operatorId: string) {
   return Batch.find({ operatorId })
     .populate("cropId", "name category")
     .sort({ createdAt: -1 });
+}
+
+async function getOperatorStats(operatorId: string) {
+  // aggregate() does not convert strings to ObjectId by itself
+  const match = { operatorId: new Types.ObjectId(operatorId) };
+
+  const [[batchStats], [paymentStats]] = await Promise.all([
+    Batch.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: null,
+          totalBatches: { $sum: 1 },
+          openBatches: { $sum: { $cond: [{ $eq: ["$status", "open"] }, 1, 0] } },
+          totalKgSold: { $sum: { $subtract: ["$totalKg", "$availableKg"] } },
+        },
+      },
+    ]),
+    Payment.aggregate([
+      { $match: { ...match, status: "VALID" } },
+      { $group: { _id: null, totalRevenue: { $sum: "$amount" } } },
+    ]),
+  ]);
+
+  return {
+    totalBatches: batchStats?.totalBatches ?? 0,
+    openBatches: batchStats?.openBatches ?? 0,
+    totalKgSold: batchStats?.totalKgSold ?? 0,
+    totalRevenue: paymentStats?.totalRevenue ?? 0,
+  };
+}
+
+/* The buyer list of one batch, with its revenue */
+async function getBatchOrders(id: string, operatorId: string) {
+  const batch = await findOwnBatch(id, operatorId);
+
+  const [orders, [paymentStats]] = await Promise.all([
+    Order.find({ batchId: batch._id })
+      .populate("buyerId", "name")
+      .sort({ createdAt: -1 })
+      .lean(),
+    Payment.aggregate([
+      { $match: { batchId: batch._id, status: "VALID" } },
+      { $group: { _id: null, revenue: { $sum: "$amount" } } },
+    ]),
+  ]);
+
+  return {
+    batch,
+    revenue: paymentStats?.revenue ?? 0,
+    orders: orders.map(({ buyerId: buyer, ...order }: any) => ({
+      ...order,
+      buyerId: buyer?._id,
+      buyerName: buyer?.name ?? "Removed user",
+    })),
+  };
 }
 
 async function createBatch(operatorId: string, data: TBatchData) {
@@ -216,6 +273,8 @@ async function changeStatus(id: string, operatorId: string, status: unknown) {
 }
 
 export default {
+  getOperatorStats,
+  getBatchOrders,
   listPublicBatches,
   getPublicBatch,
   listOperatorBatches,
