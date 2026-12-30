@@ -12,6 +12,7 @@ import { ExpressError } from "./utils/errorHandler.js";
 import indexRoutes from "./routes/indexRouter.js";
 import cropRoutes, { adminCropRouter } from "./modules/crop/crop.route.js";
 import userRoutes from "./modules/user/user.route.js";
+import batchRoutes, { operatorBatchRouter } from "./modules/batch/batch.route.js";
 
 const PORT = process.env.PORT || 5000;
 const app = express();
@@ -27,6 +28,8 @@ app.use("/", indexRoutes);
 app.use("/api/crops", cropRoutes);
 app.use("/api/admin/crops", adminCropRouter);
 app.use("/api/admin/users", userRoutes);
+app.use("/api/batches", batchRoutes);
+app.use("/api/operator/batches", operatorBatchRouter);
 
 //=== error handler ===//
 
