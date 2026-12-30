@@ -1,6 +1,7 @@
 import express from "express";
 import batchController from "./batch.controller.js";
 import {
+  verifyAdmin,
   verifyOperator,
   verifyToken,
   verifyVerified,
@@ -30,6 +31,13 @@ router
   .route("/:id/orders")
   .get(verifyToken, verifyOperator, AsyncError(batchController.listOrders));
 
+/* mounted at /api/admin/batches */
+const adminBatchRouter = express.Router();
+
+adminBatchRouter
+  .route("/")
+  .get(verifyToken, verifyAdmin, AsyncError(batchController.listAll));
+
 /* mounted at /api/operator/stats */
 const operatorStatsRouter = express.Router();
 
@@ -44,5 +52,5 @@ operatorBatchRouter
   .route("/")
   .get(verifyToken, verifyOperator, AsyncError(batchController.listOwn));
 
-export { operatorBatchRouter, operatorStatsRouter };
+export { adminBatchRouter, operatorBatchRouter, operatorStatsRouter };
 export default router;

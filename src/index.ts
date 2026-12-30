@@ -13,8 +13,12 @@ import indexRoutes from "./routes/indexRouter.js";
 import cropRoutes, { adminCropRouter } from "./modules/crop/crop.route.js";
 import userRoutes from "./modules/user/user.route.js";
 import orderRoutes from "./modules/order/order.route.js";
-import paymentRoutes from "./modules/payment/payment.route.js";
+import paymentRoutes, {
+  adminPaymentRouter,
+} from "./modules/payment/payment.route.js";
+import adminStatsRoutes from "./modules/stats/stats.route.js";
 import batchRoutes, {
+  adminBatchRouter,
   operatorBatchRouter,
   operatorStatsRouter,
 } from "./modules/batch/batch.route.js";
@@ -33,6 +37,9 @@ app.use("/", indexRoutes);
 app.use("/api/crops", cropRoutes);
 app.use("/api/admin/crops", adminCropRouter);
 app.use("/api/admin/users", userRoutes);
+app.use("/api/admin/batches", adminBatchRouter);
+app.use("/api/admin/payments", adminPaymentRouter);
+app.use("/api/admin/stats", adminStatsRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/batches", batchRoutes);

@@ -59,6 +59,13 @@ async function listOrders(req: Request, res: Response) {
   res.json(result);
 }
 
+async function listAll(req: Request, res: Response) {
+  const batches = await batchService.listAllBatches(
+    String(req.query.status ?? ""),
+  );
+  res.json(batches);
+}
+
 async function create(req: Request, res: Response) {
   const data = pickFields(req.body, [...EDITABLE_FIELDS, "cropId"]);
   const batch = await batchService.createBatch(req.user!.id!, data);
@@ -91,4 +98,4 @@ async function changeStatus(req: Request, res: Response) {
   res.json(batch);
 }
 
-export default { operatorStats, listOrders, list, getOne, listOwn, create, update, remove, changeStatus };
+export default { listAll, operatorStats, listOrders, list, getOne, listOwn, create, update, remove, changeStatus };

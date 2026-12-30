@@ -3,7 +3,7 @@ import Batch from "./batch.model.js";
 import Crop from "../crop/crop.model.js";
 import Order from "../order/order.model.js";
 import Payment from "../payment/payment.model.js";
-import { BATCH_STATUS_TRANSITIONS, type TBatchStatus } from "../../utils/enums.js";
+import { BATCH_STATUSES, BATCH_STATUS_TRANSITIONS, type TBatchStatus } from "../../utils/enums.js";
 import { ExpressError } from "../../utils/errorHandler.js";
 
 type TBatchData = Record<string, any>; // validated by the Batch model
@@ -163,6 +163,21 @@ async function getBatchOrders(id: string, operatorId: string) {
   };
 }
 
+/* Read-only list for the admin */
+async function listAllBatches(status: string) {
+  const filter = BATCH_STATUSES.includes(status as TBatchStatus)
+    ? { status: status as TBatchStatus }
+    : {};
+
+  const batches = await Batch.find(filter)
+    .populate("cropId", "name category")
+    .populate("operatorId", "name farmName district")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return batches.map(toPublicBatch);
+}
+
 async function createBatch(operatorId: string, data: TBatchData) {
   const crop = await Crop.findById(data.cropId);
   if (!crop?.isActive) {
@@ -273,6 +288,7 @@ async function changeStatus(id: string, operatorId: string, status: unknown) {
 }
 
 export default {
+  listAllBatches,
   getOperatorStats,
   getBatchOrders,
   listPublicBatches,
