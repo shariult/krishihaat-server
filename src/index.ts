@@ -1,56 +1,58 @@
-// imports //
+//=== imports ===//
 
 import "dotenv/config";
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import cors from "cors";
 
-// custom imports //
+//=== custom imports ===//
 
-import "./models/index.js";
-import ExpressError from "./utils/ExpressError.js";
+import "./config/db.js";
+import { ExpressError } from "./utils/errorHandler.js";
 import indexRoutes from "./routes/indexRouter.js";
+import cropRoutes from "./modules/crop/crop.route.js";
 
 const PORT = process.env.PORT || 5000;
 const app = express();
 
-// configuration //
+//=== configuration ===//
 
 app.use(express.json());
 app.use(cors({ origin: process.env.CLIENT_URL }));
 
-// routes //
+//=== routes ===//
 
 app.use("/", indexRoutes);
+app.use("/api/crops", cropRoutes);
 
-// Error Handler //
+//=== error handler ===//
 
-app.all(
-  "/{*splat}",
-  function (req: Request, res: Response, next: NextFunction) {
-    next(new ExpressError("Page Not Found", 404));
-  },
-);
+app.all("/{*splat}", function (req: Request, res: Response, next: NextFunction) {
+  next(new ExpressError("Page Not Found", 404));
+});
 
 app.use(function (err: any, req: Request, res: Response, next: NextFunction) {
   let statusCode = err.statusCode || 500;
-  let message = err.message || "Something Went Wrong!";
+  let message = err.message || "Something went wrong!";
 
+  // Mongoose errors
+  if (err.name === "ValidationError" || err.name === "CastError") {
+    statusCode = 400;
+  }
   if (err.code === 11000) {
     statusCode = 409;
     message = "Already exists";
   }
 
-  let stack = undefined;
-  if (process.env.NODE_ENV === "dev") {
-    stack = err.stack;
-  }
+  const stack = process.env.NODE_ENV === "dev" ? err.stack : undefined;
 
   res.status(statusCode).send({ statusCode, message, stack });
 });
 
-// Server
+//=== server ===//
 
 app.listen(PORT, function () {
   console.log(`Server Running on Port: ${PORT}`);
 });
+
+export default app;

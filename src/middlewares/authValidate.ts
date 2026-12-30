@@ -1,77 +1,82 @@
 import type { NextFunction, Request, Response } from "express";
-import { createRemoteJWKSet, type JWTPayload, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import User from "../modules/user/user.model.js";
+import type { TRole } from "../utils/enums.js";
 
-interface AuthPayload extends JWTPayload {
-  role?: "admin" | "operator" | "user" | string;
-}
+type TAuthUser = {
+  email: string;
+  id?: string;
+  role?: TRole;
+  isVerified?: boolean;
+};
 
 declare global {
   namespace Express {
     interface Request {
-      user?: AuthPayload;
+      user?: TAuthUser;
     }
   }
 }
 
-async function verifyToken(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<Response | void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    return res.status(401).json({ message: "Please sign in first!" });
-  }
+// created once, so the public keys are cached between requests
+const JWKS = createRemoteJWKSet(
+  new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
+);
 
-  const token = authHeader.split(" ")[1];
+async function verifyToken(req: Request, res: Response, next: NextFunction) {
+  const token = req.headers.authorization?.split(" ")[1];
   if (!token) {
-    return res.status(401).json({ message: "Please sign in first!" });
+    res.status(401).json({ message: "Please sign in first!" });
+    return;
   }
-
-  const JWKS = createRemoteJWKSet(
-    new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
-  );
 
   try {
     const { payload } = await jwtVerify(token, JWKS);
-    req.user = payload as AuthPayload;
+    req.user = { email: String(payload.email) };
+  } catch {
+    res.status(401).json({ message: "Invalid or expired token!" });
+    return;
+  }
+
+  next();
+}
+
+/* The role is read from the database, so a change applies immediately */
+function checkRole(role: TRole, message: string) {
+  return async function (req: Request, res: Response, next: NextFunction) {
+    const user = await User.findOne({ email: req.user?.email });
+    if (!user || user.role !== role) {
+      res.status(403).json({ message });
+      return;
+    }
+
+    req.user = {
+      id: String(user._id),
+      email: user.email,
+      role,
+      isVerified: user.isVerified,
+    };
     next();
-  } catch (error) {
-    return res.status(401).json({ message: "Invalid or expired token!" });
-  }
+  };
 }
 
-async function verifyAdmin(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<Response | void> {
-  if (req.user?.role !== "admin") {
-    return res.status(403).json({ message: "You are not an Admin!" });
-  }
-  next();
-}
+const verifyUser = checkRole("user", "Only buyers can do this!");
+const verifyOperator = checkRole("operator", "You are not an Operator!");
+const verifyAdmin = checkRole("admin", "You are not an Admin!");
 
-async function verifyOperator(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<Response | void> {
-  if (req.user?.role !== "operator") {
-    return res.status(403).json({ message: "You are not a Operator!" });
+/* Use after verifyOperator */
+function verifyVerified(req: Request, res: Response, next: NextFunction) {
+  if (!req.user?.isVerified) {
+    res.status(403).json({ message: "Your account is not verified yet!" });
+    return;
   }
   next();
 }
 
-async function verifyUser(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<Response | void> {
-  if (req.user?.role !== "user") {
-    return res.status(403).json({ message: "You are not a User!" });
-  }
-  next();
-}
-
-export { verifyToken, verifyAdmin, verifyOperator, verifyUser };
+export {
+  verifyToken,
+  verifyUser,
+  verifyOperator,
+  verifyAdmin,
+  verifyVerified,
+};
