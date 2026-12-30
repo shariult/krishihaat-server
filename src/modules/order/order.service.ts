@@ -64,32 +64,50 @@ async function createOrder(buyerId: string, body: TOrderBody) {
   });
 }
 
+/* adds the batch, crop and farm details the buyer pages show */
+const batchDetails = {
+  path: "batchId",
+  select: "title image harvestDate status availableKg cropId operatorId",
+  populate: [
+    { path: "cropId", select: "name" },
+    { path: "operatorId", select: "farmName" },
+  ],
+};
+
+function toBuyerOrder({ batchId, ...order }: any) {
+  return {
+    ...order,
+    batchId: batchId?._id,
+    batchTitle: batchId?.title ?? "Removed batch",
+    image: batchId?.image ?? "",
+    harvestDate: batchId?.harvestDate ?? order.createdAt,
+    batchStatus: batchId?.status,
+    availableKg: batchId?.availableKg ?? 0,
+    cropName: batchId?.cropId?.name ?? "",
+    farmName: batchId?.operatorId?.farmName ?? "",
+  };
+}
+
 async function listBuyerOrders(buyerId: string, status: string) {
   const filter = ORDER_STATUSES.find((item) => item === status);
 
   const orders = await Order.find(
     filter ? { buyerId, status: filter } : { buyerId },
   )
-    .populate({
-      path: "batchId",
-      select: "title image harvestDate cropId operatorId",
-      populate: [
-        { path: "cropId", select: "name" },
-        { path: "operatorId", select: "farmName" },
-      ],
-    })
+    .populate(batchDetails)
     .sort({ createdAt: -1 })
     .lean();
 
-  return orders.map(({ batchId, ...order }: any) => ({
-    ...order,
-    batchId: batchId?._id,
-    batchTitle: batchId?.title ?? "Removed batch",
-    image: batchId?.image ?? "",
-    harvestDate: batchId?.harvestDate ?? order.createdAt,
-    cropName: batchId?.cropId?.name ?? "",
-    farmName: batchId?.operatorId?.farmName ?? "",
-  }));
+  return orders.map(toBuyerOrder);
+}
+
+async function getBuyerOrder(id: string, buyerId: string) {
+  const order = isValidObjectId(id)
+    ? await Order.findOne({ _id: id, buyerId }).populate(batchDetails).lean()
+    : null;
+  if (!order) throw new ExpressError("Order not found", 404);
+
+  return toBuyerOrder(order);
 }
 
 /* Kg and money count paid orders only */
@@ -110,4 +128,9 @@ async function getBuyerStats(buyerId: string) {
   };
 }
 
-export default { createOrder, listBuyerOrders, getBuyerStats };
+export default {
+  createOrder,
+  listBuyerOrders,
+  getBuyerOrder,
+  getBuyerStats,
+};

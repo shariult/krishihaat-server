@@ -11,6 +11,10 @@ import { AsyncError } from "../../utils/errorHandler.js";
 const router = express.Router();
 
 router
+  .route("/")
+  .post(verifyToken, verifyUser, AsyncError(paymentController.create));
+
+router
   .route("/my")
   .get(verifyToken, verifyUser, AsyncError(paymentController.listMine));
 

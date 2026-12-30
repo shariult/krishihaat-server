@@ -14,9 +14,17 @@ async function listMine(req: Request, res: Response) {
   res.json(orders);
 }
 
+async function getOne(req: Request, res: Response) {
+  const order = await orderService.getBuyerOrder(
+    String(req.params.id),
+    req.user!.id!,
+  );
+  res.json(order);
+}
+
 async function myStats(req: Request, res: Response) {
   const stats = await orderService.getBuyerStats(req.user!.id!);
   res.json(stats);
 }
 
-export default { create, listMine, myStats };
+export default { create, listMine, getOne, myStats };

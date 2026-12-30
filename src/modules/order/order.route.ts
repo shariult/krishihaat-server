@@ -11,5 +11,6 @@ router.use(verifyToken, verifyUser);
 router.route("/").post(AsyncError(orderController.create));
 router.route("/my").get(AsyncError(orderController.listMine));
 router.route("/my/stats").get(AsyncError(orderController.myStats));
+router.route("/:id").get(AsyncError(orderController.getOne));
 
 export default router;
