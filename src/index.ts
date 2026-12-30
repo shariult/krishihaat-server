@@ -12,11 +12,12 @@ import { ExpressError } from "./utils/errorHandler.js";
 import indexRoutes from "./routes/indexRouter.js";
 import cropRoutes, { adminCropRouter } from "./modules/crop/crop.route.js";
 import userRoutes from "./modules/user/user.route.js";
-import orderRoutes from "./modules/order/order.route.js";
+// import orderRoutes from "./modules/order/order.route.js";
 import paymentRoutes, {
   adminPaymentRouter,
 } from "./modules/payment/payment.route.js";
 import adminStatsRoutes from "./modules/stats/stats.route.js";
+import adminSeedRoutes from "./modules/seed/seed.route.js";
 import batchRoutes, {
   adminBatchRouter,
   operatorBatchRouter,
@@ -40,7 +41,8 @@ app.use("/api/admin/users", userRoutes);
 app.use("/api/admin/batches", adminBatchRouter);
 app.use("/api/admin/payments", adminPaymentRouter);
 app.use("/api/admin/stats", adminStatsRoutes);
-app.use("/api/orders", orderRoutes);
+app.use("/api/admin/seed", adminSeedRoutes);
+// app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/batches", batchRoutes);
 app.use("/api/operator/batches", operatorBatchRouter);
@@ -48,9 +50,12 @@ app.use("/api/operator/stats", operatorStatsRouter);
 
 //=== error handler ===//
 
-app.all("/{*splat}", function (req: Request, res: Response, next: NextFunction) {
-  next(new ExpressError("Page Not Found", 404));
-});
+app.all(
+  "/{*splat}",
+  function (req: Request, res: Response, next: NextFunction) {
+    next(new ExpressError("Page Not Found", 404));
+  },
+);
 
 app.use(function (err: any, req: Request, res: Response, next: NextFunction) {
   let statusCode = err.statusCode || 500;
