@@ -1,21 +1,25 @@
 import mongoose from "mongoose";
 
+/* Shared by every request on the same server instance */
+let connection: Promise<typeof mongoose> | null = null;
+
 async function connectDB() {
+  if (mongoose.connection.readyState === 1) return;
+
   if (!process.env.MONGODB_URI) {
-    console.log("MONGODB_URI not set, skipping database.");
-    return;
+    throw new Error("MONGODB_URI is not set");
   }
 
-  await mongoose
-    .connect(process.env.MONGODB_URI)
-    .then(function () {
-      console.log("Connection Successful!");
-    })
+  connection ??= mongoose
+    .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 })
     .catch(function (err) {
+      // forget the failed attempt, so the next request tries again
+      connection = null;
       console.log("Connection Failed!", err);
+      throw err;
     });
+
+  await connection;
 }
 
-const connection = connectDB();
-
-export default connection;
+export default connectDB;

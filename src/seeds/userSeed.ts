@@ -1,12 +1,11 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 
-import connection from "../config/db.js";
+import connectDB from "../config/db.js";
 import runSeed from "./runSeed.js";
 
-await connection;
-
 try {
+  await connectDB();
   const result = await runSeed(process.argv.includes("--reset"));
   console.log(result.message);
   if (!result.seeded) {

@@ -7,7 +7,7 @@ import cors from "cors";
 
 //=== custom imports ===//
 
-import "./config/db.js";
+import connectDB from "./config/db.js";
 import { ExpressError } from "./utils/errorHandler.js";
 import indexRoutes from "./routes/indexRouter.js";
 import cropRoutes, { adminCropRouter } from "./modules/crop/crop.route.js";
@@ -32,6 +32,11 @@ const app = express();
 
 app.use(express.json());
 app.use(cors());
+
+app.use(async function (req: Request, res: Response, next: NextFunction) {
+  await connectDB();
+  next();
+});
 
 //=== routes ===//
 
