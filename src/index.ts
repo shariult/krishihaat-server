@@ -31,7 +31,7 @@ const app = express();
 //=== configuration ===//
 
 app.use(express.json());
-app.use(cors({ origin: process.env.CLIENT_URL }));
+app.use(cors());
 
 //=== routes ===//
 
