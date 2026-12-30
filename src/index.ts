@@ -23,6 +23,7 @@ import batchRoutes, {
   operatorBatchRouter,
   operatorStatsRouter,
 } from "./modules/batch/batch.route.js";
+import chatRoutes from "./modules/chat/chat.routes.js";
 
 const PORT = process.env.PORT || 5000;
 const app = express();
@@ -43,6 +44,7 @@ app.use("/api/admin/payments", adminPaymentRouter);
 app.use("/api/admin/stats", adminStatsRoutes);
 app.use("/api/admin/seed", adminSeedRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/chats", chatRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/batches", batchRoutes);
 app.use("/api/operator/batches", operatorBatchRouter);

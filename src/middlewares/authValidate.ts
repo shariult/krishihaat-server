@@ -64,6 +64,18 @@ const verifyUser = checkRole("user", "Only buyers can do this!");
 const verifyOperator = checkRole("operator", "You are not an Operator!");
 const verifyAdmin = checkRole("admin", "You are not an Admin!");
 
+/* Any signed-in account, whatever its role */
+async function verifySignedIn(req: Request, res: Response, next: NextFunction) {
+  const user = await User.findOne({ email: req.user?.email });
+  if (!user) {
+    res.status(401).json({ message: "Please sign in first!" });
+    return;
+  }
+
+  req.user = { id: String(user._id), email: user.email, role: user.role };
+  next();
+}
+
 /* Use after verifyOperator */
 function verifyVerified(req: Request, res: Response, next: NextFunction) {
   if (!req.user?.isVerified) {
@@ -79,4 +91,5 @@ export {
   verifyOperator,
   verifyAdmin,
   verifyVerified,
+  verifySignedIn,
 };

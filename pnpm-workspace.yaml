@@ -3,3 +3,4 @@ allowBuilds:
   esbuild: true
   # install analytics used by swagger-ui, not needed
   '@scarf/scarf': false
+  protobufjs: true
