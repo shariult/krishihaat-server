@@ -7,6 +7,92 @@ import { ExpressError } from "../../utils/errorHandler.js";
 
 type TBatchData = Record<string, any>; // validated by the Batch model
 
+const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1 },
+  "price-asc": { pricePerKg: 1 },
+  "price-desc": { pricePerKg: -1 },
+  "harvest-soonest": { harvestDate: 1 },
+};
+
+type TBatchQuery = {
+  search: string;
+  category: string;
+  district: string;
+  sort: string;
+  page: number;
+  limit: number;
+  inStock: boolean;
+};
+
+/* Stops characters like "(" in a search from being read as a regex */
+function escapeRegex(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/* Flattens the crop and operator, without private details such as email */
+function toPublicBatch({ cropId, operatorId, ...batch }: any) {
+  return {
+    ...batch,
+    cropId: cropId?._id,
+    cropName: cropId?.name ?? "",
+    category: cropId?.category ?? "",
+    operatorId: operatorId?._id,
+    operatorName: operatorId?.name ?? "",
+    farmName: operatorId?.farmName ?? "",
+    operatorDistrict: operatorId?.district ?? "",
+  };
+}
+
+async function listPublicBatches(query: TBatchQuery) {
+  const { search, category, district, sort, page, limit, inStock } = query;
+  const filter: Record<string, unknown> = { status: "open" };
+
+  if (district) filter.district = district;
+  if (inStock) filter.availableKg = { $gt: 0 };
+
+  // category and crop name live in the crops collection
+  if (category) {
+    const cropIds = await Crop.find({ category: category as any }).distinct("_id");
+    filter.cropId = { $in: cropIds };
+  }
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), "i");
+    const cropIds = await Crop.find({ name: regex }).distinct("_id");
+    filter.$or = [{ title: regex }, { cropId: { $in: cropIds } }];
+  }
+
+  // _id keeps the order stable between pages when values are equal
+  const sortBy = { ...(SORT_OPTIONS[sort] ?? SORT_OPTIONS.newest), _id: 1 as const };
+
+  const [batches, total] = await Promise.all([
+    Batch.find(filter)
+      .populate("cropId", "name category")
+      .populate("operatorId", "name farmName district")
+      .sort(sortBy)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Batch.countDocuments(filter),
+  ]);
+
+  return {
+    batches: batches.map(toPublicBatch),
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
+async function getPublicBatch(id: string) {
+  const batch = await Batch.findById(id)
+    .populate("cropId", "name category")
+    .populate("operatorId", "name farmName district")
+    .lean();
+  if (!batch) throw new ExpressError("Batch not found", 404);
+
+  return toPublicBatch(batch);
+}
+
 /* An operator can only reach their own batches */
 async function findOwnBatch(id: string, operatorId: string) {
   const batch = await Batch.findOne({ _id: id, operatorId });
@@ -130,6 +216,8 @@ async function changeStatus(id: string, operatorId: string, status: unknown) {
 }
 
 export default {
+  listPublicBatches,
+  getPublicBatch,
   listOperatorBatches,
   createBatch,
   updateBatch,

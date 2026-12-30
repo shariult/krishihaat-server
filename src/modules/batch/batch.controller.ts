@@ -20,6 +20,27 @@ function pickFields(body: any = {}, fields: string[]) {
   );
 }
 
+async function list(req: Request, res: Response) {
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const { search, category, district, sort, page, limit, inStock } = req.query;
+
+  const result = await batchService.listPublicBatches({
+    search: text(search),
+    category: text(category),
+    district: text(district),
+    sort: text(sort),
+    page: Math.max(1, Math.floor(Number(page)) || 1),
+    limit: Math.min(50, Math.max(1, Math.floor(Number(limit)) || 9)),
+    inStock: inStock === "true",
+  });
+  res.json(result);
+}
+
+async function getOne(req: Request, res: Response) {
+  const batch = await batchService.getPublicBatch(String(req.params.id));
+  res.json(batch);
+}
+
 async function listOwn(req: Request, res: Response) {
   const batches = await batchService.listOperatorBatches(req.user!.id!);
   res.json(batches);
@@ -57,4 +78,4 @@ async function changeStatus(req: Request, res: Response) {
   res.json(batch);
 }
 
-export default { listOwn, create, update, remove, changeStatus };
+export default { list, getOne, listOwn, create, update, remove, changeStatus };

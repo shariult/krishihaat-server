@@ -13,9 +13,13 @@ const canChange = [verifyToken, verifyOperator, verifyVerified];
 /* mounted at /api/batches */
 const router = express.Router();
 
-router.route("/").post(canChange, AsyncError(batchController.create));
+router
+  .route("/")
+  .get(AsyncError(batchController.list))
+  .post(canChange, AsyncError(batchController.create));
 router
   .route("/:id")
+  .get(AsyncError(batchController.getOne))
   .patch(canChange, AsyncError(batchController.update))
   .delete(canChange, AsyncError(batchController.remove));
 router
